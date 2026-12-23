@@ -1,0 +1,34 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>المرتب</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#0f5c4a">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><p id="hello"></p><small>الباقي من مرتب الشهر</small><h1 id="left"></h1>
+<div class="bar"><i id="fill"></i></div>
+<div class="sum"><span>المرتب <b id="sal"></b></span><span>دخل إضافي <b id="inc"></b></span><span>المصروف <b id="spent"></b></span></div>
+<p id="daily"></p></header>
+<main>
+<label>الشهر <input type="month" id="month"></label>
+<section id="home">
+<form id="add"><select id="type"><option value="exp">مصروف</option><option value="inc">دخل إضافي</option></select>
+<input id="amt" type="number" step="0.01" min="0.01" placeholder="المبلغ" required>
+<input id="cat" list="cats" placeholder="البند (السوق، شحن...)" required><datalist id="cats"></datalist>
+<input id="note" placeholder="ملاحظة (اختياري)"><input id="date" type="date" required>
+<button id="save">حفظ العملية</button></form>
+<input id="q" type="search" placeholder="بحث في عمليات الشهر"><ul id="list"></ul></section>
+<section id="reports" hidden>
+<h2>تقرير يومي</h2><table id="days"></table>
+<h2>حسب البند</h2><table id="bycat"></table>
+<h2>تقرير السنة</h2><table id="year"></table>
+<button id="xm">تحميل الشهر Excel</button><button id="xy">تحميل السنة Excel</button></section>
+<section id="settings" hidden>
+<form id="prof"><label>الاسم <input id="name" required></label>
+<label>المرتب (من الشهر المختار وطالع) <input id="salary" type="number" min="0" required></label><button>حفظ البيانات</button></form>
+<h2>النسخ الاحتياطي</h2><button id="bk">تنزيل نسخة احتياطية</button>
+<label>استرجاع من ملف <input id="rs" type="file" accept=".json"></label>
+<h2>السيرفر الخارجي</h2><input id="url" type="url" placeholder="https://example.com/data"><input id="key" type="password" placeholder="كلمة سر السيرفر">
+<button id="up">رفع البيانات للسيرفر</button><button id="down">استرجاع من السيرفر</button></section>
+</main>
+<nav><button data-t="home" class="on">الرئيسية</button><button data-t="reports">التقارير</button><button data-t="settings">الإعدادات</button></nav>
+<script src="xlsx.full.min.js"></script>
+<script src="db.js"></script><script src="app.js"></script></body></html>

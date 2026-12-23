@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.morattab.app'
+    compileSdk 34
+    defaultConfig { applicationId 'com.morattab.app'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+    signingConfigs { debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+}
