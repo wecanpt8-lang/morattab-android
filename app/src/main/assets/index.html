@@ -1,9 +1,9 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>المرتب</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#0f5c4a">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#111111">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head><body>
-<header><p id="hello"></p><small>الباقي من مرتب الشهر</small><h1 id="left"></h1>
+<link rel="stylesheet" href="style.css"><script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"gold"</script></head><body>
+<header><img src="logo.png" alt="المرتب"><p id="hello"></p><small>الباقي من مرتب الشهر</small><h1 id="left"></h1>
 <div class="bar"><i id="fill"></i></div>
 <div class="sum"><span>المرتب <b id="sal"></b></span><span>دخل إضافي <b id="inc"></b></span><span>المصروف <b id="spent"></b></span></div>
 <p id="daily"></p></header>
@@ -24,11 +24,13 @@
 <section id="settings" hidden>
 <form id="prof"><label>الاسم <input id="name" required></label>
 <label>المرتب (من الشهر المختار وطالع) <input id="salary" type="number" min="0" required></label><button>حفظ البيانات</button></form>
+<h2>الشكل</h2><select id="theme"><option value="gold">أسود وذهبي</option><option value="green">الأخضر الأصلي</option><option value="navy">كحلي وسماوي</option><option value="light">أبيض وذهبي</option></select>
+<h2>الأمان</h2><label class="check">قفل التطبيق بالبصمة <input id="lock" type="checkbox"></label>
 <h2>النسخ الاحتياطي</h2><button id="bk">تنزيل نسخة احتياطية</button>
 <label>استرجاع من ملف <input id="rs" type="file" accept=".json"></label>
 <h2>السيرفر الخارجي</h2><input id="url" type="url" placeholder="https://example.com/data"><input id="key" type="password" placeholder="كلمة سر السيرفر">
-<button id="up">رفع البيانات للسيرفر</button><button id="down">استرجاع من السيرفر</button></section>
+<button id="link">حفظ وربط ومزامنة</button><button id="unlink">إيقاف المزامنة</button><p id="status"></p></section>
 </main>
 <nav><button data-t="home" class="on">الرئيسية</button><button data-t="reports">التقارير</button><button data-t="settings">الإعدادات</button></nav>
 <script src="xlsx.full.min.js"></script>
-<script src="db.js"></script><script src="app.js"></script></body></html>
+<script src="db.js"></script><script src="sync.js"></script><script src="app.js"></script></body></html>

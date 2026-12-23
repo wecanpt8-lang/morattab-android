@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const money = n => (Math.round(n * 100) / 100).toLocaleString('en') + ' ج';
+const money = n => (Math.round(n * 100) / 100).toLocaleString('en') + ' ج.م';
 let S = { name: '', salaries: {}, tx: [], url: '' }, editing = null;
 
 // المرتب ساري من شهر تسجيله لحد ما يتغير
@@ -45,28 +45,29 @@ function render() {
 
 async function commit() {
   try { await store(S); } catch { alert('البيانات متحفظتش! خد نسخة احتياطية.'); }
-  render();
+  render(); scheduleSync();
 }
 function restore(data) {
   if (!data || !Array.isArray(data.tx) || typeof data.salaries !== 'object') return alert('الملف مش نسخة صحيحة');
   if (!confirm('هيتم استبدال كل البيانات الحالية. تكمل؟')) return;
-  S = data; fill(); commit();
+  const url = S.url, now = Date.now();
+  S = { ...data, url, tx: data.tx.map(t => ({ ...t, u: now })) }; fill(); commit();
 }
 function fill() { $('name').value = S.name; $('salary').value = salaryOf($('month').value) || ''; $('url').value = S.url || ''; }
 
 $('add').onsubmit = e => {
   e.preventDefault();
-  const t = { id: editing || String(Date.now()), type: $('type').value, amt: Number($('amt').value), cat: $('cat').value.trim(), note: $('note').value.trim(), d: $('date').value };
+  const t = { id: editing || String(Date.now()), type: $('type').value, amt: Number($('amt').value), cat: $('cat').value.trim(), note: $('note').value.trim(), d: $('date').value, u: Date.now() };
   S.tx = S.tx.filter(x => x.id !== t.id).concat(t);
   editing = null; e.target.reset(); $('date').value = today(); $('month').value = t.d.slice(0, 7); commit();
 };
 $('list').onclick = e => {
   const { e: ed, x } = e.target.dataset;
-  if (x && confirm('تمسح العملية؟')) { S.tx = S.tx.filter(t => t.id !== x); commit(); }
+  if (x && confirm('تمسح العملية؟')) { S.tx = S.tx.filter(t => t.id !== x); S.deleted = { ...S.deleted, [x]: Date.now() }; commit(); }
   if (ed) { const t = S.tx.find(t => t.id === ed); editing = ed;
     ['type', 'amt', 'cat', 'note'].forEach(k => $(k).value = t[k]); $('date').value = t.d; scrollTo(0, 0); $('amt').focus(); }
 };
-$('prof').onsubmit = e => { e.preventDefault(); S.name = $('name').value.trim(); S.salaries[$('month').value] = Number($('salary').value); commit(); alert('تم الحفظ'); };
+$('prof').onsubmit = e => { e.preventDefault(); S.name = $('name').value.trim(); S.salaries[$('month').value] = Number($('salary').value); S.nameAt = Date.now(); S.salAt = { ...S.salAt, [$('month').value]: Date.now() }; commit(); alert('تم الحفظ'); };
 $('month').onchange = () => { if (!$('month').value) $('month').value = today().slice(0, 7); fill(); render(); };
 $('q').oninput = render;
 document.querySelector('nav').onclick = e => {
@@ -96,21 +97,34 @@ $('bk').onclick = () => {
   a.download = `morattab-backup-${today()}.json`; a.click();
 };
 $('rs').onchange = async e => { try { restore(JSON.parse(await e.target.files[0].text())); } catch { alert('الملف مش مقروء'); } e.target.value = ''; };
-async function server(method) {
-  S.url = $('url').value.trim(); if (!S.url) return alert('اكتب رابط السيرفر');
-  await commit();
-  try {
-    const r = await fetch(S.url, { method, headers: { Authorization: 'Bearer ' + $('key').value, 'Content-Type': 'application/json' }, body: method === 'PUT' ? JSON.stringify(S) : undefined });
-    if (!r.ok) throw Error(r.status);
-    method === 'PUT' ? alert('تم الرفع') : restore(await r.json());
-  } catch (err) { alert('فشل الاتصال بالسيرفر: ' + err.message); }
+$('link').onclick = async () => {
+  const url = $('url').value.trim(), key = $('key').value;
+  if (!url.startsWith('https://') || !key) return alert('اكتب رابط يبدأ بـ https وكلمة السر');
+  S.url = url; localStorage.setItem('serverKey', key); await commit();
+};
+$('unlink').onclick = async () => { S.url = ''; localStorage.removeItem('serverKey'); $('url').value = $('key').value = ''; await commit(); status('المزامنة متوقفة'); };
+
+function paintNative() {
+  if (!window.Android) return;
+  const css = getComputedStyle(document.documentElement);
+  const v = n => { const c = css.getPropertyValue(n).trim(); return c.length === 4 ? '#' + [...c.slice(1)].map(x => x + x).join('') : c; };
+  const t = document.documentElement.dataset.theme;
+  const light = t === 'light' || (t === 'green' && !matchMedia('(prefers-color-scheme: dark)').matches);
+  // الأخضر الأصلي شريطه العلوي غامق، فأيقونات الشريط تفضل فاتحة
+  Android.paint(v('--head'), v('--bg'), v('--card'), v('--accent'), v('--onaccent'), light && t !== 'green');
 }
-$('up').onclick = () => server('PUT'); $('down').onclick = () => server('GET');
+matchMedia('(prefers-color-scheme: dark)').onchange = paintNative;
+$('theme').value = document.documentElement.dataset.theme;
+paintNative();
+$('theme').onchange = e => { document.documentElement.dataset.theme = e.target.value; localStorage.setItem('theme', e.target.value); paintNative(); };
+window.lockState = on => $('lock').checked = on;
+if (window.Android) lockState(Android.lockEnabled());
+$('lock').onchange = e => { const on = e.target.checked; e.target.checked = !on; window.Android ? Android.setLock(on) : alert('القفل شغال في تطبيق أندرويد بس'); };
 
 (async () => {
   $('month').value = today().slice(0, 7); $('date').value = today();
   try { S = await load() || S; } catch { alert('مش قادر أفتح قاعدة البيانات'); return; }
-  fill(); render();
+  fill(); render(); startSync();
   navigator.storage?.persist?.();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 })();
