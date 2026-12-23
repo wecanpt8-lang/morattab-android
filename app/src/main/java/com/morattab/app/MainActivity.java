@@ -107,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (locked) moveTaskToBack(true); else super.onBackPressed();
+        if (locked) moveTaskToBack(true); else if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
     private boolean ask(String msg, JsResult r, boolean confirm) {

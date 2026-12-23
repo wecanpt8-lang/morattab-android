@@ -8,29 +8,39 @@
 <div class="sum"><span>المرتب <b id="sal"></b></span><span>دخل إضافي <b id="inc"></b></span><span>المصروف <b id="spent"></b></span></div>
 <p id="daily"></p></header>
 <main>
-<label>الشهر <input type="month" id="month"></label>
-<section id="home">
-<form id="add"><select id="type"><option value="exp">مصروف</option><option value="inc">دخل إضافي</option></select>
+<label id="monthBox">الشهر <input type="month" id="month"></label>
+<section id="home"><a class="item main" href="#add">+ تسجيل عملية</a><ul id="recent"></ul></section>
+<section id="add" hidden><h2>تسجيل عملية</h2><div id="quick"></div><form id="add"><select id="type"><option value="exp">مصروف</option><option value="inc">دخل إضافي</option></select>
 <input id="amt" type="number" step="0.01" min="0.01" placeholder="المبلغ" required>
 <input id="cat" list="cats" placeholder="البند (السوق، شحن...)" required><datalist id="cats"></datalist>
 <input id="note" placeholder="ملاحظة (اختياري)"><input id="date" type="date" required>
 <button id="save">حفظ العملية</button></form>
-<input id="q" type="search" placeholder="بحث في عمليات الشهر"><ul id="list"></ul></section>
-<section id="reports" hidden>
-<h2>تقرير يومي</h2><table id="days"></table>
-<h2>حسب البند</h2><table id="bycat"></table>
-<h2>تقرير السنة</h2><table id="year"></table>
-<button id="xm">تحميل الشهر Excel</button><button id="xy">تحميل السنة Excel</button></section>
-<section id="settings" hidden>
-<form id="prof"><label>الاسم <input id="name" required></label>
-<label>المرتب (من الشهر المختار وطالع) <input id="salary" type="number" min="0" required></label><button>حفظ البيانات</button></form>
+</section>
+<section id="ops" hidden><h2>العمليات</h2><input id="q" type="search" placeholder="بحث في عمليات الشهر"><ul id="list"></ul></section>
+<section id="reports" hidden><h2>التقارير</h2><p id="compare"></p><h2>حسب البند</h2><div id="bycat"></div><h2>يومي</h2><table id="days"></table><h2>السنة</h2><table id="year"></table><button id="xm">تحميل الشهر Excel</button><button id="xy">تحميل السنة Excel</button></section>
+<section id="more" hidden><h2>المزيد</h2><a class="item" href="#profile">الاسم والمرتب ويوم القبض</a><a class="item" href="#fixedp">المصروفات الثابتة والأقساط</a><a class="item" href="#budgets">ميزانية البنود</a><a class="item" href="#themep">الشكل</a><a class="item" href="#security">الأمان</a><a class="item" href="#backup">النسخ الاحتياطي</a><a class="item" href="#server">المزامنة</a></section>
+<section id="profile" hidden><h2>بياناتك</h2><form id="prof"><label>الاسم <input id="name" required></label>
+<label>المرتب (من الشهر المختار وطالع) <input id="salary" type="number" min="0" required></label><label>يوم القبض (1 إلى 28) <input id="payday" type="number" min="1" max="28" required></label><button>حفظ البيانات</button></form>
+<h2>المصروفات الثابتة</h2>
+<form id="fixedForm"><input id="fcat" placeholder="البند (إيجار، نت...)" required><input id="famt" type="number" step="0.01" min="0.01" placeholder="المبلغ الشهري" required>
+<label>يبدأ من شهر <input id="fstart" type="month" required></label><button>حفظ المصروف الثابت</button></form><ul id="fixedList"></ul>
 <h2>الشكل</h2><select id="theme"><option value="gold">أسود وذهبي</option><option value="green">الأخضر الأصلي</option><option value="navy">كحلي وسماوي</option><option value="light">أبيض وذهبي</option></select>
 <h2>الأمان</h2><label class="check">قفل التطبيق بالبصمة <input id="lock" type="checkbox"></label>
-<h2>النسخ الاحتياطي</h2><button id="bk">تنزيل نسخة احتياطية</button>
+</section>
+<section id="fixedp" hidden><h2>المصروفات الثابتة</h2><form id="fixedForm"><input id="fcat" placeholder="البند (إيجار، نت...)" required><input id="famt" type="number" step="0.01" min="0.01" placeholder="المبلغ الشهري" required>
+<label>يبدأ من شهر <input id="fstart" type="month" required></label><input id="fcount" type="number" min="1" placeholder="عدد الأقساط (فاضي = مستمر)"><button>حفظ المصروف الثابت</button></form><ul id="fixedList"></ul>
+</section>
+<section id="budgets" hidden><h2>ميزانية البنود</h2><form id="budForm"><input id="bcat" list="cats" placeholder="البند" required><input id="bamt" type="number" min="0" placeholder="ميزانية الشهر (0 للمسح)" required><button>حفظ الميزانية</button></form><div id="budList"></div></section>
+<section id="themep" hidden><h2>الشكل</h2><select id="theme"><option value="gold">أسود وذهبي</option><option value="green">الأخضر الأصلي</option><option value="navy">كحلي وسماوي</option><option value="light">أبيض وذهبي</option></select>
+</section>
+<section id="security" hidden><h2>الأمان</h2><label class="check">قفل التطبيق بالبصمة <input id="lock" type="checkbox"></label>
+</section>
+<section id="backup" hidden><h2>النسخ الاحتياطي</h2><button id="bk">تنزيل نسخة احتياطية</button>
 <label>استرجاع من ملف <input id="rs" type="file" accept=".json"></label>
-<h2>السيرفر الخارجي</h2><input id="url" type="url" placeholder="https://example.com/data"><input id="key" type="password" placeholder="كلمة سر السيرفر">
+</section>
+<section id="server" hidden><h2>المزامنة</h2><input id="url" type="url" placeholder="https://example.com/data"><input id="key" type="password" placeholder="كلمة سر السيرفر">
 <button id="link">حفظ وربط ومزامنة</button><button id="unlink">إيقاف المزامنة</button><p id="status"></p></section>
 </main>
-<nav><button data-t="home" class="on">الرئيسية</button><button data-t="reports">التقارير</button><button data-t="settings">الإعدادات</button></nav>
+<nav><a href="#home">الرئيسية</a><a href="#add">إضافة</a><a href="#ops">العمليات</a><a href="#reports">التقارير</a><a href="#more">المزيد</a></nav>
 <script src="xlsx.full.min.js"></script>
-<script src="db.js"></script><script src="sync.js"></script><script src="app.js"></script></body></html>
+<script src="db.js"></script><script src="sync.js"></script><script src="fixed.js"></script><script src="pages.js"></script><script src="app.js"></script></body></html>

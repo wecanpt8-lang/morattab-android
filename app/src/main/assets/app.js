@@ -6,7 +6,15 @@ let S = { name: '', salaries: {}, tx: [], url: '' }, editing = null;
 
 // المرتب ساري من شهر تسجيله لحد ما يتغير
 const salaryOf = m => { const k = Object.keys(S.salaries).filter(x => x <= m).sort().pop(); return k ? S.salaries[k] : 0; };
-const txOf = p => S.tx.filter(t => t.d.startsWith(p)).sort((a, b) => b.d.localeCompare(a.d));
+// الشهر المالي بيبدأ من يوم القبض
+const payday = () => Math.min(28, Math.max(1, Math.floor(S.payday) || 1));
+function periodOf(d) {
+  let [y, m, day] = d.split('-').map(Number);
+  if (day < payday() && --m === 0) { m = 12; y--; }
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+const current = () => periodOf(today());
+const txOf = p => S.tx.filter(t => periodOf(t.d).startsWith(p)).sort((a, b) => b.d.localeCompare(a.d));
 const total = (list, type) => list.filter(t => t.type === type).reduce((a, t) => a + t.amt, 0);
 const table = (head, rows) => [head, ...rows].map((r, i) => '<tr>' + r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${c}</th>`).join('') + '</tr>').join('');
 
@@ -20,30 +28,32 @@ function catRows(list) {
 function yearRows(y) {
   return Array.from({ length: 12 }, (_, i) => {
     const m = `${y}-${String(i + 1).padStart(2, '0')}`, l = txOf(m);
-    const used = l.length || m <= today().slice(0, 7);
+    const used = l.length || m <= current();
     const s = used ? salaryOf(m) : 0, inc = total(l, 'inc'), exp = total(l, 'exp');
     return [m, s, inc, exp, s + inc - exp];
   });
 }
 
 function render() {
+  renderFixed();
   const m = $('month').value, l = txOf(m), sal = salaryOf(m), inc = total(l, 'inc'), exp = total(l, 'exp'), left = sal + inc - exp;
-  $('hello').textContent = S.name ? `مرحبا ${S.name}` : 'مرحبا، سجل اسمك ومرتبك من الإعدادات';
+  $('hello').textContent = S.name ? `مرحبا ${S.name}` : 'مرحبا، سجل اسمك ومرتبك من صفحة المزيد';
   $('left').textContent = money(left); $('sal').textContent = money(sal); $('inc').textContent = money(inc); $('spent').textContent = money(exp);
   $('fill').style.width = Math.min(100, sal + inc ? exp / (sal + inc) * 100 : 0) + '%';
-  const [y, mo] = m.split('-').map(Number), now = today();
-  const days = new Date(y, mo, 0).getDate() - Number(now.slice(8)) + 1;
-  $('daily').textContent = left < 0 ? 'انت عديت المرتب!' : m === now.slice(0, 7) ? `تقدر تصرف ${money(left / days)} في اليوم لآخر الشهر` : '';
+  const [y, mo] = m.split('-').map(Number);
+  const days = Math.max(1, Math.round((new Date(y, mo, payday()) - new Date(today() + 'T00:00')) / 864e5));
+  $('daily').textContent = left < 0 ? 'انت عديت المرتب!' : m === current() ? `تقدر تصرف ${money(left / days)} في اليوم لحد القبض` : '';
   const q = $('q').value.trim();
   $('list').innerHTML = l.filter(t => (t.cat + t.note + t.d).includes(q)).map(t =>
     `<li><span><b>${esc(t.cat)}</b> <small>${esc(t.d)} ${esc(t.note)}</small></span><b class="${t.type}">${money(t.amt)}</b><button data-e="${esc(t.id)}">تعديل</button><button data-x="${esc(t.id)}">حذف</button></li>`).join('') || '<li>لسه مفيش عمليات، سجل أول مصروف.</li>';
   $('cats').innerHTML = [...new Set(['السوق', 'شحن باقة', 'مواصلات', 'أكل', 'إيجار', 'فواتير', 'علاج', ...S.tx.map(t => t.cat)])].map(c => `<option value="${esc(c)}">`).join('');
   $('days').innerHTML = table(['اليوم', 'مصروف', 'دخل'], dayRows(l));
-  $('bycat').innerHTML = table(['البند', 'المبلغ'], catRows(l));
+  renderExtras(l, m);
   $('year').innerHTML = table(['الشهر', 'المرتب', 'دخل', 'مصروف', 'الباقي'], yearRows(y));
 }
 
 async function commit() {
+  applyFixed();
   try { await store(S); } catch { alert('البيانات متحفظتش! خد نسخة احتياطية.'); }
   render(); scheduleSync();
 }
@@ -53,29 +63,23 @@ function restore(data) {
   const url = S.url, now = Date.now();
   S = { ...data, url, tx: data.tx.map(t => ({ ...t, u: now })) }; fill(); commit();
 }
-function fill() { $('name').value = S.name; $('salary').value = salaryOf($('month').value) || ''; $('url').value = S.url || ''; }
+function fill() { $('name').value = S.name; $('payday').value = payday(); $('salary').value = salaryOf($('month').value) || ''; $('url').value = S.url || ''; }
 
 $('add').onsubmit = e => {
   e.preventDefault();
   const t = { id: editing || String(Date.now()), type: $('type').value, amt: Number($('amt').value), cat: $('cat').value.trim(), note: $('note').value.trim(), d: $('date').value, u: Date.now() };
   S.tx = S.tx.filter(x => x.id !== t.id).concat(t);
-  editing = null; e.target.reset(); $('date').value = today(); $('month').value = t.d.slice(0, 7); commit();
+  const back = editing; editing = null; e.target.reset(); $('date').value = today(); $('month').value = periodOf(t.d); commit(); warnBudget(t); if (back) location.hash = 'ops';
 };
 $('list').onclick = e => {
   const { e: ed, x } = e.target.dataset;
   if (x && confirm('تمسح العملية؟')) { S.tx = S.tx.filter(t => t.id !== x); S.deleted = { ...S.deleted, [x]: Date.now() }; commit(); }
   if (ed) { const t = S.tx.find(t => t.id === ed); editing = ed;
-    ['type', 'amt', 'cat', 'note'].forEach(k => $(k).value = t[k]); $('date').value = t.d; scrollTo(0, 0); $('amt').focus(); }
+    ['type', 'amt', 'cat', 'note'].forEach(k => $(k).value = t[k]); $('date').value = t.d; location.hash = 'add'; }
 };
-$('prof').onsubmit = e => { e.preventDefault(); S.name = $('name').value.trim(); S.salaries[$('month').value] = Number($('salary').value); S.nameAt = Date.now(); S.salAt = { ...S.salAt, [$('month').value]: Date.now() }; commit(); alert('تم الحفظ'); };
-$('month').onchange = () => { if (!$('month').value) $('month').value = today().slice(0, 7); fill(); render(); };
+$('prof').onsubmit = e => { e.preventDefault(); setPayday(Number($('payday').value)); S.name = $('name').value.trim(); S.salaries[$('month').value] = Number($('salary').value); S.nameAt = Date.now(); S.salAt = { ...S.salAt, [$('month').value]: Date.now() }; commit(); alert('تم الحفظ'); };
+$('month').onchange = () => { if (!$('month').value) $('month').value = current(); fill(); render(); };
 $('q').oninput = render;
-document.querySelector('nav').onclick = e => {
-  const tab = e.target.dataset.t; if (!tab) return;
-  ['home', 'reports', 'settings'].forEach(s => $(s).hidden = s !== tab);
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-};
-
 function excel(file, sheets) {
   if (!window.XLSX) return alert('افتح التطبيق مرة والنت شغال عشان Excel يشتغل');
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
@@ -124,7 +128,7 @@ $('lock').onchange = e => { const on = e.target.checked; e.target.checked = !on;
 (async () => {
   $('month').value = today().slice(0, 7); $('date').value = today();
   try { S = await load() || S; } catch { alert('مش قادر أفتح قاعدة البيانات'); return; }
-  fill(); render(); startSync();
+  $('month').value = current(); fill(); startPages(); render(); startSync(); startFixed();
   navigator.storage?.persist?.();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 })();

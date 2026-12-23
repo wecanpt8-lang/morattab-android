@@ -22,3 +22,7 @@ table{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--ca
 nav{position:fixed;bottom:0;inset-inline:0;display:flex;gap:6px;padding:4px 8px;background:var(--card)}nav button{background:none;color:var(--mute)}nav .on{background:var(--accent);color:var(--onaccent)}
 @media(max-width:340px){body{font-size:13px}.sum{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{animation:none;transition:none}}
+.item{display:block;background:var(--card);color:var(--ink);text-decoration:none;border-radius:9px;padding:10px 12px;margin:5px 0;border-inline-start:3px solid var(--accent)}.item.main{text-align:center;background:var(--accent);color:var(--onaccent);font-weight:700;border:0}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--mute);padding:8px 0;border-radius:9px;font-size:.8rem}nav a.on{background:var(--accent);color:var(--onaccent)}
+#quick{display:flex;flex-wrap:wrap;gap:4px}#quick button{width:auto;background:var(--card);color:var(--ink);border:1px solid var(--accent)}
+.meter{background:var(--card);border-radius:9px;padding:6px 8px;margin:4px 0}.meter i{display:block;height:5px;background:var(--num);border-radius:5px}.meter.over i{background:var(--red)}

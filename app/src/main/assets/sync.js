@@ -7,7 +7,7 @@ function normalize(d = {}) {
   const tx = (Array.isArray(d.tx) ? d.tx : []).filter(t => t && typeof t.id === 'string' && typeof t.d === 'string' &&
     (t.type === 'exp' || t.type === 'inc') && Number.isFinite(t.amt))
     .map(t => ({ id: t.id, type: t.type, amt: t.amt, cat: String(t.cat || ''), note: String(t.note || ''), d: t.d, u: Number(t.u) || 0 }));
-  return { name: String(d.name || ''), nameAt: Number(d.nameAt) || 0, salaries: d.salaries || {}, salAt: d.salAt || {}, deleted: d.deleted || {}, tx };
+  return { name: String(d.name || ''), nameAt: Number(d.nameAt) || 0, salaries: d.salaries || {}, salAt: d.salAt || {}, deleted: d.deleted || {}, tx, payday: Number(d.payday) || 1, payAt: Number(d.payAt) || 0, budgets: d.budgets || {}, budAt: d.budAt || {}, fixed: Array.isArray(d.fixed) ? d.fixed.filter(r => r && typeof r.id === 'string') : [] };
 }
 
 // الأحدث يكسب، ولو متساويين السيرفر يكسب. المحذوف بيفضل محذوف
@@ -17,7 +17,15 @@ function merge(mine, theirs) {
   const byId = new Map();
   for (const t of [...mine.tx, ...theirs.tx]) if (!byId.has(t.id) || t.u >= byId.get(t.id).u) byId.set(t.id, t);
   out.tx = [...byId.values()].filter(t => !(t.id in out.deleted) || t.u > out.deleted[t.id]).sort((a, b) => a.id.localeCompare(b.id));
+  const rules = new Map();
+  for (const r of [...mine.fixed, ...theirs.fixed]) if (!rules.has(r.id) || r.u >= rules.get(r.id).u) rules.set(r.id, r);
+  out.fixed = [...rules.values()].sort((a, b) => a.id.localeCompare(b.id));
   for (const s of [mine, theirs]) {
+    if (s.payAt >= out.payAt) { out.payday = s.payday; out.payAt = s.payAt; }
+    for (const [c, v] of Object.entries(s.budgets)) {
+      const at = s.budAt[c] || 0;
+      if (at >= (out.budAt[c] || 0)) { out.budgets[c] = Number(v) || 0; out.budAt[c] = at; }
+    }
     if (s.name && (!out.name || s.nameAt >= out.nameAt)) { out.name = s.name; out.nameAt = s.nameAt; }
     for (const [m, v] of Object.entries(s.salaries)) {
       const at = s.salAt[m] || 0;
@@ -41,7 +49,8 @@ async function syncNow() {
     if (url !== S.url) return;
     const remote = normalize(raw), merged = merge(normalize(S), remote);
     if (canon(merged) !== canon(normalize(S))) {
-      S = { ...merged, url }; await store(S); render();
+      S = { ...merged, url }; if (applyFixed()) again = true;
+      await store(S); render();
       if (!$('prof').contains(document.activeElement)) fill();
     }
     if (r.status === 404 || canon(merged) !== canon(remote)) {
